@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "default": "attendance-saas-dev",
+    "dev": "attendance-saas-dev",
+    "staging": "attendance-saas-staging",
+    "prod": "attendance-saas-prod"
+  }
+}

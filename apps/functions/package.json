@@ -1,0 +1,17 @@
+{
+  "name": "@attendance/functions",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "echo 'Functions build not configured yet'",
+    "typecheck": "echo 'Functions typecheck not configured yet'",
+    "serve": "echo 'Functions serve not configured yet'",
+    "deploy": "echo 'Functions deploy not configured yet'"
+  },
+  "dependencies": {
+    "@attendance/contracts": "*",
+    "@attendance/config": "*",
+    "@attendance/domain": "*"
+  }
+}

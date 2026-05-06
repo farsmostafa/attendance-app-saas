@@ -1,0 +1,36 @@
+{
+  "name": "attendance-saas",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "packageManager": "npm@11.13.0",
+  "description": "Multi-tenant Attendance SaaS with anti-fraud verification",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "test:coverage": "turbo run test:coverage",
+    "clean": "turbo run clean",
+    "prepare": "husky",
+    "emulators:start": "firebase emulators:start --only auth,firestore --import ./packages/testing/data --export-on-exit ./packages/testing/data"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.59.2",
+    "@typescript-eslint/parser": "^8.59.2",
+    "eslint": "^9.39.4",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.2",
+    "prettier": "^3.8.3",
+    "turbo": "^2.9.9",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: CI Pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate environment schemas
+        run: node -e "require('@attendance/config')"
+        env:
+          EXPO_PUBLIC_APP_ENV: development
+          EXPO_PUBLIC_FIREBASE_API_KEY: test-key
+          EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: test.firebaseapp.com
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID: test-project
+          EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET: test.appspot.com
+          EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '123456789'
+          EXPO_PUBLIC_FIREBASE_APP_ID: '1:123456789:web:abcdef'
+          EXPO_PUBLIC_FIREBASE_RECAPTCHA_SITE_KEY: test-recaptcha
+          APP_ENV: development
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test
+
+      - name: Test coverage
+        run: npm run test:coverage
+
+      - name: Build all packages
+        run: npm run build
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: packages/domain/coverage/
+          retention-days: 7

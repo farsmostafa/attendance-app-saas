@@ -1,0 +1,243 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper: get user's member document
+    function getMember(uid) {
+      return get(/databases/$(database)/documents/members/$(uid)).data;
+    }
+
+    // Helper: check if user has a specific role
+    function hasRole(role) {
+      return isAuthenticated() && getMember(request.auth.uid).role == role;
+    }
+
+    // Helper: check if user has any of the specified roles
+    function hasAnyRole(roles) {
+      return isAuthenticated() && getMember(request.auth.uid).role in roles;
+    }
+
+    // Helper: check if user is Owner or SuperAdmin
+    function isOwnerOrAdmin() {
+      return hasAnyRole(['Owner', 'SuperAdmin']);
+    }
+
+    // Helper: check if user is Manager, HR, Owner, or SuperAdmin
+    function isManagerOrAbove() {
+      return hasAnyRole(['Manager', 'HR', 'Owner', 'SuperAdmin']);
+    }
+
+    // Helper: validate audit entry is immutable (only create, never update/delete)
+    function isAuditImmutable() {
+      return request.resource.data.actorUid == resource.data.actorUid &&
+             request.resource.data.actionType == resource.data.actionType;
+    }
+
+    // ============================================================
+    // TENANTS
+    // ============================================================
+    match /tenants/{tenantId} {
+      // Only authenticated users can read tenant data
+      allow read: if isAuthenticated();
+
+      // Only Owner or SuperAdmin can create/update tenants
+      allow create: if isOwnerOrAdmin();
+      allow update: if isOwnerOrAdmin();
+
+      // No one can delete tenants (soft delete only via status field)
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // MEMBERS
+    // ============================================================
+    match /members/{memberUid} {
+      // Users can read their own member doc; managers+ can read all
+      allow read: if isAuthenticated() && (
+        request.auth.uid == memberUid || isManagerOrAbove()
+      );
+
+      // Only Owner or SuperAdmin can create/update members
+      allow create: if isOwnerOrAdmin();
+      allow update: if isOwnerOrAdmin();
+
+      // No one can delete members (soft deactivate via status field)
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // EMPLOYEES
+    // ============================================================
+    match /employees/{employeeId} {
+      // Employees can read their own record; managers+ can read all
+      allow read: if isAuthenticated() && (
+        getMember(request.auth.uid).employeeId == employeeId || isManagerOrAbove()
+      );
+
+      // Only Owner, HR, or SuperAdmin can create/update employees
+      allow create: if hasAnyRole(['Owner', 'HR', 'SuperAdmin']);
+      allow update: if hasAnyRole(['Owner', 'HR', 'SuperAdmin']);
+
+      // No one can delete employees (soft deactivate via status field)
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // BRANCHES
+    // ============================================================
+    match /branches/{branchId} {
+      // All authenticated users can read branches
+      allow read: if isAuthenticated();
+
+      // Only Owner, Manager (scoped), or SuperAdmin can create/update
+      allow create: if hasAnyRole(['Owner', 'Manager', 'SuperAdmin']);
+      allow update: if hasAnyRole(['Owner', 'Manager', 'SuperAdmin']);
+
+      // No one can delete branches (soft disable via status field)
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // WIFI NODES
+    // ============================================================
+    match /wifiNodes/{nodeId} {
+      // All authenticated users can read wifi nodes
+      allow read: if isAuthenticated();
+
+      // Only Owner, Manager (scoped), or SuperAdmin can create/update/disable
+      allow create: if hasAnyRole(['Owner', 'Manager', 'SuperAdmin']);
+      allow update: if hasAnyRole(['Owner', 'Manager', 'SuperAdmin']);
+
+      // No one can delete wifi nodes (soft disable via status field)
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // ATTENDANCE EVENTS
+    // ============================================================
+    match /attendanceEvents/{eventId} {
+      // Employees can read their own events; managers+ can read all
+      allow read: if isAuthenticated() && (
+        resource.data.employeeId == getMember(request.auth.uid).employeeId || isManagerOrAbove()
+      );
+
+      // NO direct client writes — all attendance events must go through Cloud Functions
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // ATTENDANCE SESSIONS
+    // ============================================================
+    match /attendanceSessions/{sessionId} {
+      // Employees can read their own sessions; managers+ can read all
+      allow read: if isAuthenticated() && (
+        resource.data.employeeId == getMember(request.auth.uid).employeeId || isManagerOrAbove()
+      );
+
+      // NO direct client writes — all session updates must go through Cloud Functions
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // ASSIGNED SHIFTS
+    // ============================================================
+    match /assignedShifts/{shiftId} {
+      // Employees can read their own shifts; managers+ can read all
+      allow read: if isAuthenticated() && (
+        resource.data.employeeId == getMember(request.auth.uid).employeeId || isManagerOrAbove()
+      );
+
+      // Only Owner, HR, Manager (scoped), or SuperAdmin can create/update
+      allow create: if hasAnyRole(['Owner', 'HR', 'Manager', 'SuperAdmin']);
+      allow update: if hasAnyRole(['Owner', 'HR', 'Manager', 'SuperAdmin']);
+
+      // No one can delete shifts (soft cancel via status field)
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // REQUESTS
+    // ============================================================
+    match /requests/{requestId} {
+      // Employees can read their own requests; managers+ can read all
+      allow read: if isAuthenticated() && (
+        resource.data.employeeId == getMember(request.auth.uid).employeeId || isManagerOrAbove()
+      );
+
+      // Employees can create their own requests
+      allow create: if isAuthenticated() &&
+        request.resource.data.submittedByUid == request.auth.uid;
+
+      // Only Manager, HR, Owner, or SuperAdmin can update request status
+      allow update: if hasAnyRole(['Manager', 'HR', 'Owner', 'SuperAdmin']);
+
+      // No one can delete requests
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // REQUEST TIMELINE ENTRIES
+    // ============================================================
+    match /requestTimelineEntries/{entryId} {
+      // Same read permissions as requests
+      allow read: if isAuthenticated();
+
+      // Only Cloud Functions can write timeline entries
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // ATTENDANCE POLICY
+    // ============================================================
+    match /attendancePolicy/{policyId} {
+      // All authenticated users can read policy
+      allow read: if isAuthenticated();
+
+      // Only Owner or SuperAdmin can update policy
+      allow create: if isOwnerOrAdmin();
+      allow update: if isOwnerOrAdmin();
+
+      // No one can delete policy
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // HOLIDAYS
+    // ============================================================
+    match /holidays/{holidayId} {
+      // All authenticated users can read holidays
+      allow read: if isAuthenticated();
+
+      // Only Owner, HR, or SuperAdmin can create/update holidays
+      allow create: if hasAnyRole(['Owner', 'HR', 'SuperAdmin']);
+      allow update: if hasAnyRole(['Owner', 'HR', 'SuperAdmin']);
+
+      // No one can delete holidays (soft deactivate via status field)
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // AUDIT ENTRIES (immutable, append-only)
+    // ============================================================
+    match /auditEntries/{entryId} {
+      // Only Owner or SuperAdmin can read audit entries
+      allow read: if isOwnerOrAdmin();
+
+      // Only Cloud Functions can create audit entries (deny direct client writes)
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

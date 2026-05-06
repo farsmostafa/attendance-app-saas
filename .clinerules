@@ -1,0 +1,4 @@
+# Front-End System Rules
+- Always apply `dir="rtl"` in the main HTML wrapper for correct Arabic layout alignment.
+- Strictly avoid using `100vh`. You must use `100dvh` to prevent iOS Web Safari scrolling bugs.
+- Never rely on default color names (e.g., text-gray-800). Always output exact Hex colors (e.g., `#1F2937`) to maintain UI design accuracy.
