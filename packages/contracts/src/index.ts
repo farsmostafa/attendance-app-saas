@@ -56,6 +56,7 @@ export type {
   UpdatePolicyPayload,
   CreateHolidayPayload,
   CreateShiftAssignmentPayload,
+  QueuedAttendanceEventLocal,
 } from './payloads';
 
 export * from './auth-contracts';

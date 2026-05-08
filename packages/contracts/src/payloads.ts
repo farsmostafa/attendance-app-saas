@@ -14,7 +14,10 @@ export const SignInPayloadSchema = z.object({
   idToken: z.string(),
   platform: z.enum(['mobile', 'web']),
   deviceId: z.string().optional(),
-  bssid: z.string().regex(/^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/).optional(),
+  bssid: z
+    .string()
+    .regex(/^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/)
+    .optional(),
   location: LocationSchema.optional(),
 });
 export type SignInPayload = z.infer<typeof SignInPayloadSchema>;
@@ -39,11 +42,13 @@ export const UpdateEmployeePayloadSchema = z.object({
   status: EmployeeStatusEnum.optional(),
   memberUid: z.string().optional(),
   primaryBranchId: z.string().optional(),
-  weeklyOffConfig: z.object({
-    days: z.array(z.enum([
-      'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday',
-    ])),
-  }).optional(),
+  weeklyOffConfig: z
+    .object({
+      days: z.array(
+        z.enum(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']),
+      ),
+    })
+    .optional(),
   profilePhotoUrl: z.string().nullable().optional(),
   operationalNotes: z.string().nullable().optional(),
 });
@@ -107,10 +112,12 @@ export const CreateRequestPayloadSchema = z.object({
   reason: z.string().min(1),
   targetSessionId: z.string().optional(),
   requestedDevice: z.object({ newDeviceId: z.string() }).optional(),
-  requestedAdjustment: z.object({
-    requestedCheckInAt: z.string().nullable(),
-    requestedCheckOutAt: z.string().nullable(),
-  }).optional(),
+  requestedAdjustment: z
+    .object({
+      requestedCheckInAt: z.string().nullable(),
+      requestedCheckOutAt: z.string().nullable(),
+    })
+    .optional(),
   attachments: z.array(z.string()).default([]),
 });
 export type CreateRequestPayload = z.infer<typeof CreateRequestPayloadSchema>;
@@ -135,16 +142,20 @@ export const UpdatePolicyPayloadSchema = z.object({
   offlineMaxAgeHours: z.number().int().positive().optional(),
   autoCheckoutAfterMinutes: z.number().int().positive().optional(),
   overtimeRoundingMode: z.enum(['exact_minutes', 'round_up', 'round_down']).optional(),
-  mobileVerification: z.object({
-    requireDevice: z.boolean().optional(),
-    requireBssid: z.boolean().optional(),
-    requireLocation: z.boolean().optional(),
-  }).optional(),
-  webVerification: z.object({
-    requireDevice: z.boolean().optional(),
-    requireLocation: z.boolean().optional(),
-    requireAppCheck: z.boolean().optional(),
-  }).optional(),
+  mobileVerification: z
+    .object({
+      requireDevice: z.boolean().optional(),
+      requireBssid: z.boolean().optional(),
+      requireLocation: z.boolean().optional(),
+    })
+    .optional(),
+  webVerification: z
+    .object({
+      requireDevice: z.boolean().optional(),
+      requireLocation: z.boolean().optional(),
+      requireAppCheck: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type UpdatePolicyPayload = z.infer<typeof UpdatePolicyPayloadSchema>;
 
@@ -164,3 +175,24 @@ export const CreateShiftAssignmentPayloadSchema = z.object({
   source: z.enum(['manual_assignment', 'template']).default('manual_assignment'),
 });
 export type CreateShiftAssignmentPayload = z.infer<typeof CreateShiftAssignmentPayloadSchema>;
+
+export const QueuedAttendanceEventLocalSchema = z.object({
+  localId: z.string(),
+  eventType: AttendanceEventTypeEnum,
+  employeeId: z.string(),
+  shiftId: z.string(),
+  branchId: z.string(),
+  deviceId: z.string(),
+  platform: z.enum(['mobile', 'web']),
+  clientTimestamp: TimestampSchema,
+  idempotencyKey: z.string(),
+  location: LocationSchema.optional(),
+  bssid: z.string().optional(),
+  appCheckToken: z.string().optional(),
+  queueState: z.enum(['CapturedLocal', 'PendingVerification', 'Synced', 'Rejected']),
+  retryCount: z.number().int().nonnegative(),
+  lastRetryAt: TimestampSchema.nullable(),
+  errorMessage: z.string().nullable(),
+  createdAt: TimestampSchema,
+});
+export type QueuedAttendanceEventLocal = z.infer<typeof QueuedAttendanceEventLocalSchema>;
