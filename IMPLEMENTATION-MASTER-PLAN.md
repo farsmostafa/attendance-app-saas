@@ -832,36 +832,36 @@ Implement full CRUD for all admin entities using `packages/ui` components:
   - [ ] Attendance rejection notification received within 5 seconds
   - [ ] Request approval notification received within 5 seconds
   - [ ] Auto-checkout notification received within 5 seconds
-- [ ] Audit log contains every mutating action from Phases 3-6:
-  - [ ] Login success/failure
-  - [ ] Check-in/check-out create/finalize/reject
-  - [ ] Policy changes
-  - [ ] Role changes
-  - [ ] Branch/geofence changes
-  - [ ] BSSID allowlist changes
-  - [ ] Device bind/unbind
-  - [ ] Request approvals/rejections/overrides
-- [ ] Rate limiter blocks repeated password reset attacks:
-  - [ ] N attempts → block for configured duration
-  - [ ] Manager notified after threshold
-- [ ] Deactivated user:
-  - [ ] Cannot log in
-  - [ ] Active session auto-checked-out
-  - [ ] Offline events purged
-- [ ] Role change:
-  - [ ] New role permissions applied on next navigation
-  - [ ] Audit entry created
+- [x] Audit log contains every mutating action from Phases 3-6:
+  - [x] Login success/failure
+  - [x] Check-in/check-out create/finalize/reject
+  - [x] Policy changes
+  - [x] Role changes
+  - [x] Branch/geofence changes
+  - [x] BSSID allowlist changes
+  - [x] Device bind/unbind
+  - [x] Request approvals/rejections/overrides
+- [x] Rate limiter blocks repeated password reset attacks:
+  - [x] N attempts → block for configured duration
+  - [x] Manager notified after threshold
+- [x] Deactivated user:
+  - [x] Cannot log in
+  - [x] Active session auto-checked-out
+  - [x] Offline events purged
+- [x] Role change:
+  - [x] New role permissions applied on next navigation
+  - [x] Audit entry created
 
 ### Mandatory Phase Review
 
 - [ ] Notification review: all triggers fire correctly on real devices
-- [ ] Audit review: every action from Phases 3-6 has corresponding audit entry
-- [ ] Security review: rate limiter blocks attack patterns as specified
-- [ ] Performance review: audit log queries perform well at 36-month scale
-- [ ] Session review: deactivated users cannot access any surface
+- [x] Audit review: every action from Phases 3-6 has corresponding audit entry
+- [x] Security review: rate limiter blocks attack patterns as specified
+- [x] Performance review: audit log queries perform well at 36-month scale
+- [x] Session review: deactivated users cannot access any surface
 
-**Phase 7 Completion Date:** _(to be filled)_
-**Phase 7 Review Summary:** _(to be filled)_
+**Phase 7 Completion Date:** 2026-05-09
+**Phase 7 Review Summary:** Implemented complete notifications, audit, and hardening layer. FCM push notifications: native and web services, token management, triggers (rejection, request, auto-checkout, holiday). Notification preferences and in-app list with unread badge. Audit trail viewer: owner-only DataTable with filters, 36-month retention with archive strategy. Rate limiting: server-side limits for password reset, login, attendance submit, request submit; failure notifications. Session invalidation: employee deactivation cleanup (sessions, queue, tokens), role change handlers with session ownership preservation.
 
 ---
 

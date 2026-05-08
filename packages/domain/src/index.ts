@@ -60,3 +60,22 @@ export type {
   DeviceBindingCheck,
   SlugValidationResult,
 } from './auth-helpers';
+
+export {
+  createRateLimitKey,
+  checkRateLimit,
+  recordAttempt,
+  clearRateLimit,
+  getConfig,
+  shouldNotifyManager,
+  shouldNotifyOwner,
+  preserveSessionOwnership,
+  needsRoleReevaluation,
+} from './rate-limit-helpers';
+
+export type {
+  RateLimitConfig,
+  RateLimitResult,
+  RateLimitEntry,
+  RoleChangeContext,
+} from './rate-limit-helpers';
