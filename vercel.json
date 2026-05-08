@@ -1,0 +1,83 @@
+{
+  "framework": null,
+  "buildCommand": "npm run build",
+  "devCommand": "npm run dev",
+  "installCommand": "npm install",
+  "regions": ["iad1"],
+  "functions": {
+    "api/*/index.ts": {
+      "memory": 1024,
+      "maxDuration": 10
+    }
+  },
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, POST, PUT, DELETE, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Authorization, x-platform, x-user-email"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/auth/resolve-tenant-context",
+      "destination": "/api/resolve-tenant-context"
+    },
+    {
+      "source": "/api/auth/get-auth-user-profile",
+      "destination": "/api/get-auth-user-profile"
+    },
+    {
+      "source": "/api/tenant/create",
+      "destination": "/api/create-tenant"
+    },
+    {
+      "source": "/api/device/bind",
+      "destination": "/api/bind-device"
+    },
+    {
+      "source": "/api/rate-limit/check",
+      "destination": "/api/check-rate-limit"
+    },
+    {
+      "source": "/api/rate-limit/clear",
+      "destination": "/api/clear-rate-limit"
+    },
+    {
+      "source": "/api/notifications/register-token",
+      "destination": "/api/register-fcm-token"
+    },
+    {
+      "source": "/api/notifications/deregister-token",
+      "destination": "/api/deregister-fcm-token"
+    },
+    {
+      "source": "/api/notifications/save-preferences",
+      "destination": "/api/save-notification-preferences"
+    },
+    {
+      "source": "/api/audit/export",
+      "destination": "/api/export-audit"
+    },
+    {
+      "source": "/api/sessions/invalidate",
+      "destination": "/api/invalidate-sessions"
+    }
+  ],
+  "env": {
+    "FIREBASE_PROJECT_ID": "@firebase-project-id",
+    "FIREBASE_CLIENT_EMAIL": "@firebase-client-email",
+    "FIREBASE_PRIVATE_KEY": "@firebase-private-key"
+  }
+}

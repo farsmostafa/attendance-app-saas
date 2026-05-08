@@ -13,10 +13,7 @@ export interface AuditEntryInput {
   sourcePlatform: 'mobile' | 'web' | 'server';
 }
 
-export async function writeAuditEntry(
-  tenantId: string,
-  entry: AuditEntryInput,
-): Promise<void> {
+export async function writeAuditEntry(tenantId: string, entry: AuditEntryInput): Promise<void> {
   const db = getFirestore();
   const auditRef = db.collection('tenants').doc(tenantId).collection('auditEntries').doc();
 

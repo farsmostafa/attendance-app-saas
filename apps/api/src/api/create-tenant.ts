@@ -1,16 +1,14 @@
-import * as functions from 'firebase-functions';
-import { getFirestore } from './shared/admin';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { getFirestore } from '../lib/admin';
 import {
-  resolveAuthContext,
-  wrapCallable,
-  AuthError,
+  requireAuth,
   requireOwnerOrAdmin,
-} from './shared/auth-context';
-import { writeAuditEntry } from './shared/audit';
-import {
-  CreateTenantInputSchema,
-  CreateTenantResultSchema,
-} from '@attendance/contracts';
+  ApiError,
+  setCorsHeaders,
+  handleOptions,
+} from '../lib/auth';
+import { writeAuditEntry } from '../lib/audit';
+import { CreateTenantInputSchema, CreateTenantResultSchema } from '@attendance/contracts';
 
 interface CreateTenantInput {
   name: string;
@@ -19,32 +17,33 @@ interface CreateTenantInput {
   ownerDisplayName: string;
 }
 
-export const createTenant = functions.https.onCall(
-  wrapCallable(async (data: unknown, context) => {
-    if (!context.auth) {
-      throw new AuthError('UNAUTHENTICATED', 'User must be authenticated');
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method === 'OPTIONS') {
+    handleOptions(res);
+    return;
+  }
+
+  setCorsHeaders(res);
+
+  try {
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'Method not allowed' });
+      return;
     }
 
-    const uid = context.auth.uid;
-    const input = CreateTenantInputSchema.parse(data);
-
+    const uid = requireAuth({ uid: req.headers.authorization?.replace('Bearer ', '') });
+    const input = CreateTenantInputSchema.parse(req.body);
     const db = getFirestore();
 
-    // Check slug uniqueness
-    const slugCheck = await db
-      .collection('tenants')
-      .where('slug', '==', input.slug)
-      .limit(1)
-      .get();
+    const slugCheck = await db.collection('tenants').where('slug', '==', input.slug).limit(1).get();
 
     if (!slugCheck.empty) {
-      throw new AuthError(
+      throw new ApiError(
         'SLUG_TAKEN',
         'This company slug is already taken. Please choose another.',
       );
     }
 
-    // Check if user already has a tenant as owner
     const existingTenantCheck = await db
       .collectionGroup('members')
       .where('uid', '==', uid)
@@ -53,18 +52,13 @@ export const createTenant = functions.https.onCall(
       .get();
 
     if (!existingTenantCheck.empty) {
-      throw new AuthError(
-        'ALREADY_OWNER',
-        'You are already an owner of another tenant.',
-      );
+      throw new ApiError('ALREADY_OWNER', 'You are already an owner of another tenant.');
     }
 
     const tenantId = `tenant-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const now = new Date().toISOString();
 
-    // Use Firestore transaction to ensure atomicity
     await db.runTransaction(async (transaction) => {
-      // Double-check slug uniqueness inside transaction
       const slugCheckTx = await db
         .collection('tenants')
         .where('slug', '==', input.slug)
@@ -72,13 +66,12 @@ export const createTenant = functions.https.onCall(
         .get();
 
       if (!slugCheckTx.empty) {
-        throw new AuthError(
+        throw new ApiError(
           'SLUG_TAKEN',
           'This company slug is already taken. Please choose another.',
         );
       }
 
-      // Create tenant root document
       const tenantRef = db.collection('tenants').doc(tenantId);
       transaction.set(tenantRef, {
         tenantId,
@@ -91,7 +84,6 @@ export const createTenant = functions.https.onCall(
         createdBy: uid,
       });
 
-      // Create owner member document
       const memberRef = tenantRef.collection('members').doc(uid);
       transaction.set(memberRef, {
         uid,
@@ -99,13 +91,12 @@ export const createTenant = functions.https.onCall(
         status: 'active',
         employeeId: null,
         displayName: input.ownerDisplayName,
-        email: context.auth!.token.email as string,
+        email: (req.headers['x-user-email'] as string) || '',
         scope: { branchIds: [], departmentIds: [] },
         createdAt: now,
         updatedAt: now,
       });
 
-      // Create default attendance policy
       const policyRef = tenantRef.collection('attendancePolicy').doc('default');
       transaction.set(policyRef, {
         graceMinutesDefault: 15,
@@ -129,7 +120,6 @@ export const createTenant = functions.https.onCall(
       });
     });
 
-    // Write audit entry
     await writeAuditEntry(tenantId, {
       actorUid: uid,
       actorRole: 'Owner',
@@ -142,7 +132,7 @@ export const createTenant = functions.https.onCall(
         slug: input.slug,
         defaultLocale: input.defaultLocale ?? 'en',
       },
-      sourcePlatform: context.rawRequest.headers['x-platform'] as 'mobile' | 'web' | 'server' ?? 'web',
+      sourcePlatform: (req.headers['x-platform'] as 'mobile' | 'web' | 'server') ?? 'web',
     });
 
     const result = {
@@ -151,6 +141,13 @@ export const createTenant = functions.https.onCall(
       message: 'Tenant created successfully',
     };
 
-    return CreateTenantResultSchema.parse(result);
-  }),
-);
+    res.status(200).json(CreateTenantResultSchema.parse(result));
+  } catch (error) {
+    if (error instanceof ApiError) {
+      res.status(error.statusCode).json({ error: error.message, code: error.code });
+      return;
+    }
+    console.error('Error in createTenant:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+}

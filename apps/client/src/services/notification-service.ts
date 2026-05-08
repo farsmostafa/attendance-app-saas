@@ -10,7 +10,7 @@ import {
   getDocs,
   writeBatch,
 } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
+import { getFirebaseAuth } from './auth-service';
 import type {
   NotificationType,
   NotificationPayload,
@@ -28,21 +28,35 @@ export interface NotificationServiceConfig {
   employeeId?: string;
 }
 
-let _functionsGetter: (() => ReturnType<typeof import('firebase/functions').getFunctions>) | null =
-  null;
+let apiUrl: string | null = null;
 
-export function setFunctionsGetter(
-  getter: () => ReturnType<typeof import('firebase/functions').getFunctions>,
-) {
-  _functionsGetter = getter;
-}
-
-function getFunctions() {
-  if (_functionsGetter) {
-    return _functionsGetter();
+async function apiCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  if (!apiUrl) {
+    const { loadClientEnv } = await import('@attendance/config');
+    const env = loadClientEnv();
+    apiUrl = env.EXPO_PUBLIC_API_URL || 'https://api.your-domain.com';
   }
-  const { getFunctions } = require('firebase/functions');
-  return getFunctions();
+
+  const auth = getFirebaseAuth();
+  const user = auth.currentUser;
+  const token = user ? await user.getIdToken() : null;
+
+  const response = await fetch(`${apiUrl}/api/${endpoint}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      'x-platform': Platform.OS === 'web' ? 'web' : 'mobile',
+      ...options?.headers,
+    },
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Request failed' }));
+    throw new Error(error.error || error.message || 'Request failed');
+  }
+
+  return response.json();
 }
 
 export class NotificationService {
@@ -202,13 +216,15 @@ export class NotificationService {
     if (!this.config) return;
 
     try {
-      const registerFn = httpsCallable(getFunctions(), 'registerFCMToken');
-      await registerFn({
-        tenantId: this.config.tenantId,
-        userId: this.config.userId,
-        employeeId: this.config.employeeId,
-        token,
-        platform,
+      await apiCall('register-fcm-token', {
+        method: 'POST',
+        body: JSON.stringify({
+          tenantId: this.config.tenantId,
+          userId: this.config.userId,
+          employeeId: this.config.employeeId,
+          token,
+          platform,
+        }),
       });
     } catch (error) {
       console.error('Error syncing FCM token to server:', error);
@@ -219,12 +235,13 @@ export class NotificationService {
     if (!this.config) return;
 
     try {
-      const deregisterFn = httpsCallable(getFunctions(), 'deregisterFCMToken');
-      await deregisterFn({
-        tenantId: this.config.tenantId,
-        userId: this.config.userId,
-        employeeId: this.config.employeeId,
-        token,
+      await apiCall('deregister-fcm-token', {
+        method: 'POST',
+        body: JSON.stringify({
+          tenantId: this.config.tenantId,
+          userId: this.config.userId,
+          token,
+        }),
       });
     } catch (error) {
       console.error('Error deregistering FCM token from server:', error);
@@ -309,11 +326,13 @@ export class NotificationService {
       await AsyncStorage.setItem(NOTIFICATION_PREFS_KEY, JSON.stringify(preferences));
 
       if (this.config) {
-        const saveFn = httpsCallable(getFunctions(), 'saveNotificationPreferences');
-        await saveFn({
-          tenantId: this.config.tenantId,
-          userId: this.config.userId,
-          preferences,
+        await apiCall('save-notification-preferences', {
+          method: 'POST',
+          body: JSON.stringify({
+            tenantId: this.config.tenantId,
+            userId: this.config.userId,
+            preferences,
+          }),
         });
       }
     } catch (error) {

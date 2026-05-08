@@ -1,15 +1,14 @@
-import * as functions from 'firebase-functions';
-import { getFirestore } from './shared/admin';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { getFirestore } from '../lib/admin';
 import {
+  requireAuth,
   resolveAuthContext,
-  wrapCallable,
-  AuthError,
-} from './shared/auth-context';
-import { writeAuditEntry } from './shared/audit';
-import {
-  BindDeviceInputSchema,
-  BindDeviceResultSchema,
-} from '@attendance/contracts';
+  ApiError,
+  setCorsHeaders,
+  handleOptions,
+} from '../lib/auth';
+import { writeAuditEntry } from '../lib/audit';
+import { BindDeviceInputSchema, BindDeviceResultSchema } from '@attendance/contracts';
 
 interface BindDeviceInput {
   deviceId: string;
@@ -17,28 +16,35 @@ interface BindDeviceInput {
   tenantId?: string;
 }
 
-export const bindCurrentDevice = functions.https.onCall(
-  wrapCallable(async (data: unknown, context) => {
-    if (!context.auth) {
-      throw new AuthError('UNAUTHENTICATED', 'User must be authenticated');
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method === 'OPTIONS') {
+    handleOptions(res);
+    return;
+  }
+
+  setCorsHeaders(res);
+
+  try {
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'Method not allowed' });
+      return;
     }
 
-    const uid = context.auth.uid;
-    const input = BindDeviceInputSchema.parse(data);
+    const uid = requireAuth({ uid: req.headers.authorization?.replace('Bearer ', '') });
+    const input = BindDeviceInputSchema.parse(req.body);
     const { deviceId, platform, tenantId } = input;
 
-    const db = getFirestore();
-
-    // Resolve auth context to get tenant membership
     const authCtx = await resolveAuthContext(uid, tenantId);
 
     if (!authCtx.employeeId) {
-      throw new AuthError(
+      throw new ApiError(
         'NO_EMPLOYEE_RECORD',
         'User does not have an associated employee record. Contact your HR or manager.',
+        400,
       );
     }
 
+    const db = getFirestore();
     const employeeRef = db
       .collection('tenants')
       .doc(authCtx.tenantId)
@@ -48,29 +54,26 @@ export const bindCurrentDevice = functions.https.onCall(
     const employeeSnap = await employeeRef.get();
 
     if (!employeeSnap.exists) {
-      throw new AuthError(
-        'EMPLOYEE_NOT_FOUND',
-        'Employee record not found in this tenant',
-      );
+      throw new ApiError('EMPLOYEE_NOT_FOUND', 'Employee record not found in this tenant', 404);
     }
 
     const employeeData = employeeSnap.data()!;
     const currentDevice = employeeData.currentDevice;
     const now = new Date().toISOString();
 
-    // Scenario 1: Re-validation (same device already bound)
     if (currentDevice && currentDevice.deviceId === deviceId && currentDevice.status === 'bound') {
-      return BindDeviceResultSchema.parse({
-        success: true,
-        message: 'Device already bound to this employee',
-        wasAlreadyBound: true,
-        wasPendingReset: false,
-      });
+      res.status(200).json(
+        BindDeviceResultSchema.parse({
+          success: true,
+          message: 'Device already bound to this employee',
+          wasAlreadyBound: true,
+          wasPendingReset: false,
+        }),
+      );
+      return;
     }
 
-    // Scenario 2: Pending reset (after approved device-change)
     if (currentDevice && currentDevice.status === 'pending_reset') {
-      // Check if this deviceId is already bound to another employee
       const duplicateCheck = await db
         .collection('tenants')
         .doc(authCtx.tenantId)
@@ -83,14 +86,14 @@ export const bindCurrentDevice = functions.https.onCall(
       if (!duplicateCheck.empty) {
         const conflictingDoc = duplicateCheck.docs[0];
         if (conflictingDoc.id !== authCtx.employeeId) {
-          throw new AuthError(
+          throw new ApiError(
             'DEVICE_ALREADY_BOUND',
             'This device is already bound to another employee',
+            409,
           );
         }
       }
 
-      // Update device binding
       await employeeRef.update({
         currentDevice: {
           deviceId,
@@ -101,7 +104,6 @@ export const bindCurrentDevice = functions.https.onCall(
         updatedAt: now,
       });
 
-      // Write audit entry
       await writeAuditEntry(authCtx.tenantId, {
         actorUid: uid,
         actorRole: authCtx.role,
@@ -114,17 +116,18 @@ export const bindCurrentDevice = functions.https.onCall(
         sourcePlatform: platform,
       });
 
-      return BindDeviceResultSchema.parse({
-        success: true,
-        message: 'Device re-bound successfully after reset',
-        wasAlreadyBound: false,
-        wasPendingReset: true,
-      });
+      res.status(200).json(
+        BindDeviceResultSchema.parse({
+          success: true,
+          message: 'Device re-bound successfully after reset',
+          wasAlreadyBound: false,
+          wasPendingReset: true,
+        }),
+      );
+      return;
     }
 
-    // Scenario 3: First-time binding
     if (!currentDevice || currentDevice.status !== 'bound') {
-      // Check if this deviceId is already bound to another employee
       const duplicateCheck = await db
         .collection('tenants')
         .doc(authCtx.tenantId)
@@ -137,14 +140,14 @@ export const bindCurrentDevice = functions.https.onCall(
       if (!duplicateCheck.empty) {
         const conflictingDoc = duplicateCheck.docs[0];
         if (conflictingDoc.id !== authCtx.employeeId) {
-          throw new AuthError(
+          throw new ApiError(
             'DEVICE_ALREADY_BOUND',
             'This device is already bound to another employee',
+            409,
           );
         }
       }
 
-      // Set device binding
       await employeeRef.set(
         {
           currentDevice: {
@@ -158,7 +161,6 @@ export const bindCurrentDevice = functions.https.onCall(
         { merge: true },
       );
 
-      // Write audit entry
       await writeAuditEntry(authCtx.tenantId, {
         actorUid: uid,
         actorRole: authCtx.role,
@@ -171,18 +173,28 @@ export const bindCurrentDevice = functions.https.onCall(
         sourcePlatform: platform,
       });
 
-      return BindDeviceResultSchema.parse({
-        success: true,
-        message: 'Device bound successfully',
-        wasAlreadyBound: false,
-        wasPendingReset: false,
-      });
+      res.status(200).json(
+        BindDeviceResultSchema.parse({
+          success: true,
+          message: 'Device bound successfully',
+          wasAlreadyBound: false,
+          wasPendingReset: false,
+        }),
+      );
+      return;
     }
 
-    // Fallback: device is bound but to a different deviceId
-    throw new AuthError(
+    throw new ApiError(
       'DEVICE_MISMATCH',
       'A different device is already bound to this employee. Request a device change through your manager.',
+      400,
     );
-  }),
-);
+  } catch (error) {
+    if (error instanceof ApiError) {
+      res.status(error.statusCode).json({ error: error.message, code: error.code });
+      return;
+    }
+    console.error('Error in bindCurrentDevice:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+}
