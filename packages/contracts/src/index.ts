@@ -57,3 +57,15 @@ export type {
   CreateHolidayPayload,
   CreateShiftAssignmentPayload,
 } from './payloads';
+
+export * from './auth-contracts';
+export type {
+  AuthContext,
+  BindDeviceInput,
+  BindDeviceResult,
+  CreateTenantInput,
+  CreateTenantResult,
+  ResolveTenantContextResult,
+  RequestPasswordResetInput,
+  RateLimitResult,
+} from './auth-contracts';

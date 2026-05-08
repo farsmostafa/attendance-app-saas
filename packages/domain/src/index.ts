@@ -42,3 +42,20 @@ export {
 } from './validators';
 
 export type { ValidationResult } from './validators';
+
+export {
+  validateTenantSlug,
+  isValidEmail,
+  isPasswordStrong,
+  generateTenantId,
+  generateDeviceId,
+  canManageRole,
+  isEmailUnique,
+  rateLimitCheck,
+} from './auth-helpers';
+
+export type {
+  TenantMembershipCheck,
+  DeviceBindingCheck,
+  SlugValidationResult,
+} from './auth-helpers';

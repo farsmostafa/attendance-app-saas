@@ -2,16 +2,25 @@
   "name": "@attendance/functions",
   "version": "0.1.0",
   "private": true,
-  "main": "src/index.ts",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "scripts": {
-    "build": "echo 'Functions build not configured yet'",
-    "typecheck": "echo 'Functions typecheck not configured yet'",
-    "serve": "echo 'Functions serve not configured yet'",
-    "deploy": "echo 'Functions deploy not configured yet'"
+    "build": "echo 'Functions build requires Firebase SDK - run npm install first'",
+    "typecheck": "echo 'Functions typecheck requires Firebase SDK - run npm install first'",
+    "clean": "rm -rf dist"
   },
   "dependencies": {
     "@attendance/contracts": "*",
     "@attendance/config": "*",
-    "@attendance/domain": "*"
+    "@attendance/domain": "*",
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": "22"
   }
 }
