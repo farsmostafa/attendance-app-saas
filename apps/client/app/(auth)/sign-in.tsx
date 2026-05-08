@@ -1,8 +1,16 @@
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+  StyleSheet,
+} from 'react-native';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { signInWithEmail } from '../../src/services/auth-service';
 import { useAuthStore } from '../../src/stores/auth-store';
+import { useOnboardingStore } from '../../src/stores/onboarding-store';
 import { useTranslation } from 'react-i18next';
 
 export default function SignInScreen() {
@@ -40,7 +48,27 @@ export default function SignInScreen() {
         return;
       }
 
-      router.replace('/(employee)/today');
+      const user = useAuthStore.getState().user;
+      const onboardingState = useOnboardingStore.getState();
+
+      if (user?.role === 'Owner' && !onboardingState.isCompleted && !onboardingState.isSkipped) {
+        router.replace('/(auth)/setup-wizard');
+        return;
+      }
+
+      switch (user?.role) {
+        case 'Owner':
+          router.replace('/(owner)/overview');
+          break;
+        case 'HR':
+          router.replace('/(hr)/overview');
+          break;
+        case 'Manager':
+          router.replace('/(manager)/overview');
+          break;
+        default:
+          router.replace('/(employee)/today');
+      }
     } catch {
       setError('An unexpected error occurred');
     } finally {

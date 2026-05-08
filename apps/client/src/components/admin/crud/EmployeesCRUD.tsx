@@ -1,16 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import {
-  OpsScreen,
-  OpsHero,
-  OpsButton,
-  OpsInput,
-  OpsCard,
-  OpsNotice,
-  DataTable,
-  OpsEmptyState,
-} from '@attendance/ui';
+import { OpsHero, OpsButton, OpsCard, OpsNotice, DataTable, OpsEmptyState } from '@attendance/ui';
 import { useAdminStore } from '../../stores/admin-store';
 import {
   fetchEmployees,
@@ -22,6 +13,7 @@ import {
 import type { Column } from '@attendance/ui';
 import type { EmployeeDoc } from '@attendance/contracts';
 import type { EmployeeFormData, FilterState } from '../../types/admin-types';
+import { CsvImportButton } from '../import';
 import { colors, spacing } from '@attendance/ui';
 
 export function EmployeesCRUD() {
@@ -162,18 +154,26 @@ export function EmployeesCRUD() {
   ];
 
   return (
-    <OpsScreen>
+    <>
       <OpsHero
         title={t('employees.title')}
         actions={
-          <OpsButton
-            onPress={() => {
-              resetForm();
-              setShowForm(true);
-            }}
-          >
-            {t('employees.create')}
-          </OpsButton>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <CsvImportButton
+              size="md"
+              onImportComplete={(result) => {
+                loadEmployees();
+              }}
+            />
+            <OpsButton
+              onPress={() => {
+                resetForm();
+                setShowForm(true);
+              }}
+            >
+              {t('employees.create')}
+            </OpsButton>
+          </View>
         }
       />
 
@@ -232,7 +232,7 @@ export function EmployeesCRUD() {
           <OpsEmptyState icon="👥" title={t('common.noData')} message={t('employees.title')} />
         }
       />
-    </OpsScreen>
+    </>
   );
 }
 

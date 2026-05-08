@@ -16,7 +16,7 @@ import {
   calculateOvertimeMinutes,
   calculateWorkedMinutes,
 } from './calculators';
-import { verifyDeviceMatch, verifyGeofence, verifyBssid, verifyLocation } from './verifiers';
+import { verifyDeviceMatch, verifyBssid, verifyLocation } from './verifiers';
 import { isValidEventSequence, isDuplicateEvent, isOfflineEventValid } from './validators';
 
 export interface VerificationContext {
@@ -188,8 +188,8 @@ export function verifyAttendanceEvent(params: {
 
   // Step 6: Evaluate holiday and shift time envelope
   if (eventType === 'CHECK_IN' || eventType === 'CHECK_OUT') {
-    const clientDate = new Date(clientTimestamp).toISOString().split('T')[0];
-    // Holiday check would go here - requires holiday list from context
+    // Client date extraction for holiday check - requires holiday list from context
+    void new Date(clientTimestamp);
   }
 
   // Offline age check
@@ -210,7 +210,7 @@ export function verifyAttendanceEvent(params: {
   }
 
   // Step 7: Write final decision and upsert session summary
-  const now = serverReceivedAt;
+  void serverReceivedAt;
   const shiftStart = new Date(context.shift.shiftStartAt);
   const shiftEnd = new Date(context.shift.shiftEndAt);
   const eventTime = new Date(clientTimestamp);

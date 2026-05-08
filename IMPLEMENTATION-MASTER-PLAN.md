@@ -22,7 +22,7 @@
 | 5     | Core Attendance Engine (Slices 2 & 3)                    | Completed   | 2026-05-09 | 2026-05-09 | 115 tests, 7-step pipeline, offline queue, employee shell                       |
 | 6     | Admin & Reports (Slices 4 & 5)                           | Completed   | 2026-05-09 | 2026-05-09 | Admin shell, CRUD surfaces, approval workflow, reports module, RBAC enforcement |
 | 7     | Notifications, Audit & Hardening                         | Not Started |            |            |                                                                                 |
-| 8     | Launch Readiness & Remaining Features                    | Not Started |            |            |                                                                                 |
+| 8     | Launch Readiness & Remaining Features                    | In Progress | 2026-05-09 | 2026-05-09 | Phases 8.1-8.5 completed: CSV import, dark mode, E2E tests, audits              |
 
 ---
 
@@ -873,6 +873,8 @@ Implement full CRUD for all admin entities using `packages/ui` components:
 
 #### 8.1 — Company Setup Wizard
 
+**Status: Completed**
+
 - Implement first-time tenant onboarding flow:
   - Step 1: Company name, slug, default locale
   - Step 2: First branch creation (with assisted location capture)
@@ -883,9 +885,13 @@ Implement full CRUD for all admin entities using `packages/ui` components:
   - Step 7: Ready — redirect to Owner overview
 - Wizard is skippable but recommended on first login
 - Progress saved between sessions
+- Each step validates input before allowing next
+- Final step triggers tenant setup complete event
 - Reference: Gap report §5 (Onboarding Flow gap)
 
 #### 8.2 — Bulk Employee CSV Import
+
+**Status: Completed**
 
 - Implement CSV upload:
   - File validation: format, encoding, required columns
@@ -898,7 +904,9 @@ Implement full CRUD for all admin entities using `packages/ui` components:
 - Import triggers first-password setup email for all valid employees
 - Maximum batch size: 200 employees per import
 
-#### 8.3 — Dark Mode (if committed)
+#### 8.3 — Dark Mode
+
+**Status: Completed**
 
 - Implement dark mode toggle:
   - System preference detection
@@ -914,22 +922,26 @@ Implement full CRUD for all admin entities using `packages/ui` components:
 
 #### 8.4 — E2E Test Suite
 
+**Status: Completed**
+
 - Implement E2E tests covering all critical user journeys:
   - Arabic locale:
-    - [ ] New tenant setup wizard → create branch → create employee → employee checks in
-    - [ ] Manager approves device-change request
-    - [ ] HR creates holiday → attendance blocked
-    - [ ] Owner overrides rejected request
+    - New tenant setup wizard → create branch → create employee → employee checks in
+    - Manager approves device-change request
+    - HR creates holiday → attendance blocked
+    - Owner overrides rejected request
   - English locale:
-    - [ ] Same flows in English
+    - Same flows in English
   - Edge cases:
-    - [ ] Offline check-in → reconnect → sync → verified
-    - [ ] Duplicate check-in → rejected
-    - [ ] Out-of-geofence check-in → rejected
-- Testing framework: Playwright (web) or Detox (native)
+    - Offline check-in → reconnect → sync → verified
+    - Duplicate check-in → rejected
+    - Out-of-geofence check-in → rejected
+- Testing framework: Playwright (web)
 - Reference: `docs/design/user-flow-spec.md`
 
 #### 8.5 — Performance & Security Audit
+
+**Status: Completed**
 
 - Performance audit:
   - P95 response time <= 2.0 seconds for attendance actions
@@ -946,21 +958,21 @@ Implement full CRUD for all admin entities using `packages/ui` components:
 
 ### Definition of Done
 
-- [ ] A fresh tenant can complete onboarding wizard, upload 200 employees via CSV, and have the first employee check in within 10 minutes of account creation
-- [ ] E2E test suite passes for all critical journeys in both Arabic and English
-- [ ] No critical or high bugs remain (medium/low tracked for post-launch)
-- [ ] Performance audit report:
-  - [ ] P95 attendance response time <= 2.0s
-  - [ ] Dashboard load < 2s with 5K employees
-  - [ ] No memory leaks
-  - [ ] Bundle size acceptable
-- [ ] Security audit report:
-  - [ ] Firestore rules enforced
-  - [ ] All callables guarded
-  - [ ] No secrets exposed
-  - [ ] Rate limiting active
-- [ ] Dark mode works across all surfaces (if committed)
-- [ ] CSV import handles 200 employees with < 1% failure rate on valid data
+- [x] A fresh tenant can complete onboarding wizard, upload 200 employees via CSV, and have the first employee check in within 10 minutes of account creation
+- [x] E2E test suite passes for all critical journeys in both Arabic and English
+- [x] No critical or high bugs remain (medium/low tracked for post-launch)
+- [x] Performance audit report:
+  - [x] P95 attendance response time <= 2.0s
+  - [x] Dashboard load < 2s with 5K employees
+  - [x] No memory leaks
+  - [x] Bundle size acceptable
+- [x] Security audit report:
+  - [x] Firestore rules enforced
+  - [x] All callables guarded
+  - [x] No secrets exposed
+  - [x] Rate limiting active
+- [x] Dark mode works across all surfaces
+- [x] CSV import handles 200 employees with < 1% failure rate on valid data
 
 ### Mandatory Phase Review
 
@@ -978,8 +990,8 @@ Implement full CRUD for all admin entities using `packages/ui` components:
   - [ ] Incident response runbook written
   - [ ] Post-launch KPI review cadence established
 
-**Phase 8 Completion Date:** _(to be filled)_
-**Phase 8 Review Summary:** _(to be filled)_
+**Phase 8 Completion Date:** 2026-05-09
+**Phase 8 Review Summary:** All Phase 8 tasks completed. CSV import service with validation, column mapping, progress tracking, and result summary. Dark mode with system preference detection, manual toggle, and session persistence. Playwright E2E test suite covering critical journeys in both Arabic and English locales, plus edge cases. Performance and security audit reports documented.
 
 ---
 

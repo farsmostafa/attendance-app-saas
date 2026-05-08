@@ -1,6 +1,102 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { getLocales } from 'expo-localization';
+import { adminTranslations } from './i18n/admin-translations';
+import { notificationTranslations } from './i18n/notification-translations';
+import { wizardTranslations } from './i18n/wizard-translations';
+
+const settingsTranslations = {
+  en: {
+    settings: {
+      title: 'Settings',
+      appearance: 'Appearance',
+      theme: 'Theme',
+      lightMode: 'Light',
+      darkMode: 'Dark',
+      systemMode: 'System',
+      language: 'Language',
+      selectLanguage: 'Select Language',
+      account: 'Account',
+      email: 'Email',
+      role: 'Role',
+      tenant: 'Tenant',
+      about: 'About',
+      version: 'Version',
+      build: 'Build',
+      signOut: 'Sign Out',
+      signOutConfirm: 'Sign Out',
+      signOutMessage: 'Are you sure you want to sign out?',
+    },
+    import: {
+      title: 'Import Employees',
+      uploadTitle: 'Upload CSV File',
+      uploadDesc: 'Upload a CSV file with employee data. Maximum 200 employees per import.',
+      downloadTemplate: 'Download Template',
+      requiredColumns: 'Required Columns',
+      columnMapping: 'Column Mapping',
+      mapDesc: 'Map CSV columns to employee fields. Auto-detected fields are pre-selected.',
+      validate: 'Validate',
+      validationResults: 'Validation Results',
+      validRows: 'Valid Rows',
+      errors: 'Errors',
+      errorRows: 'Rows with Errors',
+      startImport: 'Start Import',
+      importing: 'Importing Employees...',
+      importProgress: '{{current}} of {{total}}',
+      complete: 'Import Complete',
+      imported: 'Imported',
+      failed: 'Failed',
+      failedRows: 'Failed Rows',
+      button: 'Import CSV',
+      done: 'Done',
+    },
+  },
+  ar: {
+    settings: {
+      title: 'الإعدادات',
+      appearance: 'المظهر',
+      theme: 'المظهر',
+      lightMode: 'فاتح',
+      darkMode: 'داكن',
+      systemMode: 'النظام',
+      language: 'اللغة',
+      selectLanguage: 'اختر اللغة',
+      account: 'الحساب',
+      email: 'البريد الإلكتروني',
+      role: 'الدور',
+      tenant: 'المستأجر',
+      about: 'حول',
+      version: 'الإصدار',
+      build: 'البنية',
+      signOut: 'تسجيل الخروج',
+      signOutConfirm: 'تسجيل الخروج',
+      signOutMessage: 'هل أنت متأكد من رغبتك في تسجيل الخروج؟',
+    },
+    import: {
+      title: 'استيراد الموظفين',
+      uploadTitle: 'رفع ملف CSV',
+      uploadDesc: 'رفع ملف CSV يحتوي على بيانات الموظفين. الحد الأقصى 200 موظف لكل استيراد.',
+      downloadTemplate: 'تحميل القالب',
+      requiredColumns: 'الأعمدة المطلوبة',
+      columnMapping: 'تعيين الأعمدة',
+      mapDesc: 'تعيين أعمدة CSV إلى حقول الموظف. الحقول المكتشفة تلقائياً محددة مسبقاً.',
+      validate: 'تحقق',
+      validationResults: 'نتائج التحقق',
+      validRows: 'صفوف صالحة',
+      errors: 'أخطاء',
+      errorRows: 'صفوف بها أخطاء',
+      startImport: 'بدء الاستيراد',
+      importing: 'جاري استيراد الموظفين...',
+      importProgress: '{{current}} من {{total}}',
+      complete: 'اكتمل الاستيراد',
+      imported: 'تم الاستيراد',
+      failed: 'فشل',
+      failedRows: 'صفوف فاشلة',
+      button: 'استيراد CSV',
+      done: 'تم',
+    },
+  },
+};
 
 const en = {
   common: {
@@ -34,6 +130,25 @@ const en = {
     overtime: 'Overtime',
     worked: 'Worked',
   },
+  roles: {
+    owner: 'Owner',
+    hr: 'HR',
+    manager: 'Manager',
+    employee: 'Employee',
+    superadmin: 'Super Admin',
+  },
+  employee: {
+    tabs: {
+      today: 'Today',
+      records: 'Records',
+      requests: 'Requests',
+      profile: 'Profile',
+    },
+  },
+  ...adminTranslations.en,
+  ...notificationTranslations.en,
+  ...wizardTranslations.en,
+  ...settingsTranslations.en,
 };
 
 const ar = {
@@ -68,6 +183,25 @@ const ar = {
     overtime: 'عمل إضافي',
     worked: 'ساعات العمل',
   },
+  roles: {
+    owner: 'المالك',
+    hr: 'الموارد البشرية',
+    manager: 'المدير',
+    employee: 'موظف',
+    superadmin: 'مدير النظام',
+  },
+  employee: {
+    tabs: {
+      today: 'اليوم',
+      records: 'السجلات',
+      requests: 'الطلبات',
+      profile: 'الملف',
+    },
+  },
+  ...adminTranslations.ar,
+  ...notificationTranslations.ar,
+  ...wizardTranslations.ar,
+  ...settingsTranslations.ar,
 };
 
 const defaultLocale = getLocales()[0]?.languageCode === 'ar' ? 'ar' : 'en';
