@@ -6,14 +6,20 @@ export interface ValidationResult {
 }
 
 export function isDuplicateEvent(
-  existingEventTimestamps: Date[],
-  newEventTimestamp: Date,
+  existingEventTimestamps: (Date | string)[],
+  newEventTimestamp: Date | string,
   duplicateWindowMinutes: number,
 ): ValidationResult {
   const windowMs = duplicateWindowMinutes * 60 * 1000;
+  const newTime =
+    typeof newEventTimestamp === 'string'
+      ? new Date(newEventTimestamp).getTime()
+      : newEventTimestamp.getTime();
 
   for (const existing of existingEventTimestamps) {
-    const diff = Math.abs(newEventTimestamp.getTime() - existing.getTime());
+    const existingTime =
+      typeof existing === 'string' ? new Date(existing).getTime() : existing.getTime();
+    const diff = Math.abs(newTime - existingTime);
     if (diff < windowMs) {
       return { valid: false, reason: 'DUPLICATE_EVENT' };
     }
@@ -23,11 +29,19 @@ export function isDuplicateEvent(
 }
 
 export function isOfflineEventValid(
-  eventTimestamp: Date,
-  serverTimestamp: Date,
+  eventTimestamp: Date | string,
+  serverTimestamp: Date | string,
   maxAgeHours: number,
 ): ValidationResult {
-  const diffMs = serverTimestamp.getTime() - eventTimestamp.getTime();
+  const eventTime =
+    typeof eventTimestamp === 'string'
+      ? new Date(eventTimestamp).getTime()
+      : eventTimestamp.getTime();
+  const serverTime =
+    typeof serverTimestamp === 'string'
+      ? new Date(serverTimestamp).getTime()
+      : serverTimestamp.getTime();
+  const diffMs = serverTime - eventTime;
   const diffHours = diffMs / (1000 * 60 * 60);
 
   if (diffHours > maxAgeHours) {
@@ -49,11 +63,15 @@ export function isValidEventSequence(
     return { valid: false, reason: 'INVALID_SEQUENCE' };
   }
 
-  if (currentStatus === 'open' && eventType !== 'CHECK_OUT') {
+  if (currentStatus === 'open' && eventType !== 'CHECK_OUT' && eventType !== 'AUTO_CHECK_OUT') {
     return { valid: false, reason: 'INVALID_SEQUENCE' };
   }
 
-  if (currentStatus === 'closed' && eventType !== 'CHECK_IN') {
+  if (
+    currentStatus === 'closed' &&
+    eventType !== 'CHECK_IN' &&
+    eventType !== 'MANUAL_ADJUSTMENT_APPLIED'
+  ) {
     return { valid: false, reason: 'INVALID_SEQUENCE' };
   }
 
@@ -82,9 +100,6 @@ export function isValidDate(dateStr: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(dateStr);
 }
 
-export function isHoliday(
-  dateStr: string,
-  holidayDates: string[],
-): boolean {
+export function isHoliday(dateStr: string, holidayDates: string[]): boolean {
   return holidayDates.includes(dateStr);
 }

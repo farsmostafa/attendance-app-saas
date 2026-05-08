@@ -11,14 +11,15 @@ export {
 
 export type { TimeCalculationResult } from './calculators';
 
-export {
-  verifyDeviceMatch,
-  verifyGeofence,
-  verifyBssid,
-  verifyLocation,
-} from './verifiers';
+export { verifyDeviceMatch, verifyGeofence, verifyBssid, verifyLocation } from './verifiers';
 
 export type { VerificationResult } from './verifiers';
+
+export {
+  verifyAttendanceEvent,
+  type VerificationContext,
+  type VerificationResult as AttendanceVerificationResult,
+} from './attendance-verification';
 
 export {
   canActorPerformAction,

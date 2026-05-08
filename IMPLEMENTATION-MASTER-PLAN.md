@@ -12,17 +12,17 @@
 
 ## Master Progress Table
 
-| Phase | Phase Name                                               | Status      | Start Date | End Date   | Review Notes                                                             |
-| ----- | -------------------------------------------------------- | ----------- | ---------- | ---------- | ------------------------------------------------------------------------ |
-| 0     | Critical Documentation Completion (Pre-Implementation)   | Completed   | 2026-05-06 | 2026-05-06 | All 6 docs created, GAP_REPORT updated                                   |
-| 1     | Foundation Packages (Contracts, Config, Domain, Testing) | Completed   | 2026-05-06 | 2026-05-06 | 99 tests pass, 98.74% coverage                                           |
-| 2     | Infrastructure & CI/CD                                   | Completed   | 2026-05-06 | 2026-05-06 | Turbo, ESLint, Husky, Firebase emulators, Expo shell, CI/CD workflows    |
-| 3     | Auth & Tenant Foundation (Slice 1)                       | Completed   | 2026-05-06 | 2026-05-06 | Auth callables, tenant creation, device binding, auth screens, 137 tests |
-| 4     | Design System Implementation (packages/ui)               | Completed   | 2026-05-08 | 2026-05-08 | All 9 primitives, DataTable, RTL, i18n support                           |
-| 5     | Core Attendance Engine (Slices 2 & 3)                    | Completed   | 2026-05-09 | 2026-05-09 | 115 tests, 7-step pipeline, offline queue, employee shell                |
-| 6     | Admin & Reports (Slices 4 & 5)                           | Not Started |            |            |                                                                          |
-| 7     | Notifications, Audit & Hardening                         | Not Started |            |            |                                                                          |
-| 8     | Launch Readiness & Remaining Features                    | Not Started |            |            |                                                                          |
+| Phase | Phase Name                                               | Status      | Start Date | End Date   | Review Notes                                                                    |
+| ----- | -------------------------------------------------------- | ----------- | ---------- | ---------- | ------------------------------------------------------------------------------- |
+| 0     | Critical Documentation Completion (Pre-Implementation)   | Completed   | 2026-05-06 | 2026-05-06 | All 6 docs created, GAP_REPORT updated                                          |
+| 1     | Foundation Packages (Contracts, Config, Domain, Testing) | Completed   | 2026-05-06 | 2026-05-06 | 99 tests pass, 98.74% coverage                                                  |
+| 2     | Infrastructure & CI/CD                                   | Completed   | 2026-05-06 | 2026-05-06 | Turbo, ESLint, Husky, Firebase emulators, Expo shell, CI/CD workflows           |
+| 3     | Auth & Tenant Foundation (Slice 1)                       | Completed   | 2026-05-06 | 2026-05-06 | Auth callables, tenant creation, device binding, auth screens, 137 tests        |
+| 4     | Design System Implementation (packages/ui)               | Completed   | 2026-05-08 | 2026-05-08 | All 9 primitives, DataTable, RTL, i18n support                                  |
+| 5     | Core Attendance Engine (Slices 2 & 3)                    | Completed   | 2026-05-09 | 2026-05-09 | 115 tests, 7-step pipeline, offline queue, employee shell                       |
+| 6     | Admin & Reports (Slices 4 & 5)                           | Completed   | 2026-05-09 | 2026-05-09 | Admin shell, CRUD surfaces, approval workflow, reports module, RBAC enforcement |
+| 7     | Notifications, Audit & Hardening                         | Not Started |            |            |                                                                                 |
+| 8     | Launch Readiness & Remaining Features                    | Not Started |            |            |                                                                                 |
 
 ---
 
@@ -756,8 +756,8 @@ Implement full CRUD for all admin entities using `packages/ui` components:
 - [ ] Accessibility: all admin surfaces keyboard-navigable
 - [ ] i18n review: all admin screens display correctly in Arabic
 
-**Phase 6 Completion Date:** _(to be filled)_
-**Phase 6 Review Summary:** _(to be filled)_
+**Phase 6 Completion Date:** 2026-05-09
+**Phase 6 Review Summary:** Implemented complete admin surface for Owner, Manager, and HR roles. Admin shell with responsive sidebar navigation and role-based access. CRUD surfaces for Employees, Branches, Wi-Fi Nodes, Shifts, Holidays, and Policies using packages/ui primitives. Approval workflow with request queue, review modals, and Owner override flow. Reports module with attendance sessions list, daily summaries, monthly overtime reports, and CSV export. RBAC enforcement via RoleGuard component and scope filtering in services.
 
 ---
 

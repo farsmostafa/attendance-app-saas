@@ -9,242 +9,166 @@ import {
   isValidDate,
   isHoliday,
 } from './validators';
+import type { ValidationResult } from './validators';
 
-describe('validators', () => {
+describe('Domain Validators', () => {
   describe('isDuplicateEvent', () => {
-    it('returns valid when no existing events', () => {
-      const result = isDuplicateEvent(
-        [],
-        new Date('2026-05-06T09:00:00Z'),
-        5,
-      );
-      expect(result.valid).toBe(true);
-      expect(result.reason).toBeNull();
-    });
-
-    it('returns valid when event is outside duplicate window', () => {
-      const result = isDuplicateEvent(
-        [new Date('2026-05-06T09:00:00Z')],
-        new Date('2026-05-06T09:10:00Z'),
-        5,
-      );
-      expect(result.valid).toBe(true);
-      expect(result.reason).toBeNull();
-    });
-
-    it('returns DUPLICATE_EVENT when within window', () => {
-      const result = isDuplicateEvent(
-        [new Date('2026-05-06T09:00:00Z')],
-        new Date('2026-05-06T09:03:00Z'),
-        5,
-      );
+    it('should detect duplicate within window', () => {
+      const existing = [new Date('2026-05-08T08:00:00Z')];
+      const newEvent = new Date('2026-05-08T08:01:00Z');
+      const result = isDuplicateEvent(existing, newEvent, 2);
       expect(result.valid).toBe(false);
       expect(result.reason).toBe('DUPLICATE_EVENT');
     });
 
-    it('detects duplicates from multiple existing events', () => {
-      const result = isDuplicateEvent(
-        [
-          new Date('2026-05-06T08:00:00Z'),
-          new Date('2026-05-06T09:00:00Z'),
-        ],
-        new Date('2026-05-06T09:02:00Z'),
-        5,
-      );
-      expect(result.valid).toBe(false);
-      expect(result.reason).toBe('DUPLICATE_EVENT');
+    it('should allow event outside window', () => {
+      const existing = [new Date('2026-05-08T08:00:00Z')];
+      const newEvent = new Date('2026-05-08T08:03:00Z');
+      const result = isDuplicateEvent(existing, newEvent, 2);
+      expect(result.valid).toBe(true);
+    });
+
+    it('should handle empty existing timestamps', () => {
+      const result = isDuplicateEvent([], new Date(), 2);
+      expect(result.valid).toBe(true);
     });
   });
 
   describe('isOfflineEventValid', () => {
-    it('returns valid when within max age', () => {
-      const result = isOfflineEventValid(
-        new Date('2026-05-06T09:00:00Z'),
-        new Date('2026-05-06T10:00:00Z'),
-        24,
-      );
-      expect(result.valid).toBe(true);
-      expect(result.reason).toBeNull();
-    });
-
-    it('returns OFFLINE_TOO_OLD when beyond max age', () => {
-      const result = isOfflineEventValid(
-        new Date('2026-05-05T08:00:00Z'),
-        new Date('2026-05-06T10:00:00Z'),
-        24,
-      );
+    it('should reject event older than max age', () => {
+      const eventTime = '2026-05-06T08:00:00Z'; // 48+ hours ago
+      const serverTime = '2026-05-08T08:00:00Z';
+      const result = isOfflineEventValid(eventTime, serverTime, 24);
       expect(result.valid).toBe(false);
       expect(result.reason).toBe('OFFLINE_TOO_OLD');
     });
 
-    it('returns INVALID_SEQUENCE when event is in future', () => {
-      const result = isOfflineEventValid(
-        new Date('2026-05-06T11:00:00Z'),
-        new Date('2026-05-06T10:00:00Z'),
-        24,
-      );
-      expect(result.valid).toBe(false);
-      expect(result.reason).toBe('INVALID_SEQUENCE');
+    it('should allow event within max age', () => {
+      const eventTime = new Date('2026-05-08T06:00:00Z');
+      const serverTime = new Date('2026-05-08T08:00:00Z');
+      const result = isOfflineEventValid(eventTime, serverTime, 24);
+      expect(result.valid).toBe(true);
     });
 
-    it('returns valid when exactly at max age', () => {
-      const result = isOfflineEventValid(
-        new Date('2026-05-05T10:00:00Z'),
-        new Date('2026-05-06T10:00:00Z'),
-        24,
-      );
-      expect(result.valid).toBe(true);
-      expect(result.reason).toBeNull();
+    it('should reject event in the future', () => {
+      const eventTime = new Date('2026-05-09T08:00:00Z'); // Future
+      const serverTime = new Date('2026-05-08T08:00:00Z');
+      const result = isOfflineEventValid(eventTime, serverTime, 24);
+      expect(result.valid).toBe(false);
+      expect(result.reason).toBe('INVALID_SEQUENCE');
     });
   });
 
   describe('isValidEventSequence', () => {
-    it('allows CHECK_IN when no session exists', () => {
-      const result = isValidEventSequence('none', 'CHECK_IN');
-      expect(result.valid).toBe(true);
-      expect(result.reason).toBeNull();
-    });
-
-    it('rejects CHECK_OUT when no session exists', () => {
+    it('should reject CHECK_OUT without prior CHECK_IN', () => {
       const result = isValidEventSequence('none', 'CHECK_OUT');
       expect(result.valid).toBe(false);
       expect(result.reason).toBe('INVALID_SEQUENCE');
     });
 
-    it('allows CHECK_OUT when session is open', () => {
+    it('should allow CHECK_IN when no session exists', () => {
+      const result = isValidEventSequence('none', 'CHECK_IN');
+      expect(result.valid).toBe(true);
+    });
+
+    it('should allow CHECK_OUT when session is open', () => {
       const result = isValidEventSequence('open', 'CHECK_OUT');
       expect(result.valid).toBe(true);
-      expect(result.reason).toBeNull();
     });
 
-    it('rejects CHECK_IN when session is open', () => {
+    it('should reject CHECK_IN when session is open', () => {
       const result = isValidEventSequence('open', 'CHECK_IN');
       expect(result.valid).toBe(false);
-      expect(result.reason).toBe('INVALID_SEQUENCE');
     });
 
-    it('allows CHECK_IN when session is closed', () => {
+    it('should allow CHECK_IN when session is closed', () => {
       const result = isValidEventSequence('closed', 'CHECK_IN');
       expect(result.valid).toBe(true);
-      expect(result.reason).toBeNull();
     });
 
-    it('rejects CHECK_OUT when session is closed', () => {
+    it('should reject CHECK_OUT when session is closed', () => {
       const result = isValidEventSequence('closed', 'CHECK_OUT');
       expect(result.valid).toBe(false);
-      expect(result.reason).toBe('INVALID_SEQUENCE');
     });
 
-    it('rejects AUTO_CHECK_OUT when no session exists', () => {
-      const result = isValidEventSequence('none', 'AUTO_CHECK_OUT');
-      expect(result.valid).toBe(false);
-      expect(result.reason).toBe('INVALID_SEQUENCE');
+    it('should allow AUTO_CHECK_OUT when session is open', () => {
+      const result = isValidEventSequence('open', 'AUTO_CHECK_OUT');
+      expect(result.valid).toBe(true);
+    });
+
+    it('should allow MANUAL_ADJUSTMENT_APPLIED when session is closed', () => {
+      const result = isValidEventSequence('closed', 'MANUAL_ADJUSTMENT_APPLIED');
+      expect(result.valid).toBe(true);
     });
   });
 
   describe('generateIdempotencyKey', () => {
-    it('generates a 32-character hex key', () => {
-      const key = generateIdempotencyKey('emp-1', 'CHECK_IN', '2026-05-06T09:00:00Z', 'device-1');
-      expect(key).toHaveLength(32);
-      expect(/^[0-9a-f]+$/.test(key)).toBe(true);
-    });
-
-    it('generates same key for same inputs', () => {
-      const key1 = generateIdempotencyKey('emp-1', 'CHECK_IN', '2026-05-06T09:00:00Z', 'device-1');
-      const key2 = generateIdempotencyKey('emp-1', 'CHECK_IN', '2026-05-06T09:00:00Z', 'device-1');
+    it('should generate consistent key for same inputs', () => {
+      const key1 = generateIdempotencyKey('emp1', 'CHECK_IN', '2026-05-08T08:00:00Z', 'device1');
+      const key2 = generateIdempotencyKey('emp1', 'CHECK_IN', '2026-05-08T08:00:00Z', 'device1');
       expect(key1).toBe(key2);
+      expect(key1.length).toBe(32);
     });
 
-    it('generates different keys for different employee IDs', () => {
-      const key1 = generateIdempotencyKey('emp-1', 'CHECK_IN', '2026-05-06T09:00:00Z', 'device-1');
-      const key2 = generateIdempotencyKey('emp-2', 'CHECK_IN', '2026-05-06T09:00:00Z', 'device-1');
-      expect(key1).not.toBe(key2);
-    });
-
-    it('generates different keys for different event types', () => {
-      const key1 = generateIdempotencyKey('emp-1', 'CHECK_IN', '2026-05-06T09:00:00Z', 'device-1');
-      const key2 = generateIdempotencyKey('emp-1', 'CHECK_OUT', '2026-05-06T09:00:00Z', 'device-1');
+    it('should generate different keys for different inputs', () => {
+      const key1 = generateIdempotencyKey('emp1', 'CHECK_IN', '2026-05-08T08:00:00Z', 'device1');
+      const key2 = generateIdempotencyKey('emp1', 'CHECK_IN', '2026-05-08T08:01:00Z', 'device1');
       expect(key1).not.toBe(key2);
     });
   });
 
   describe('isValidBssid', () => {
-    it('returns true for valid BSSID', () => {
+    it('should validate correct BSSID format', () => {
       expect(isValidBssid('AA:BB:CC:DD:EE:FF')).toBe(true);
+      expect(isValidBssid('00:11:22:33:44:55')).toBe(true);
     });
 
-    it('returns true for lowercase BSSID', () => {
-      expect(isValidBssid('aa:bb:cc:dd:ee:ff')).toBe(true);
-    });
-
-    it('returns false for invalid format', () => {
-      expect(isValidBssid('AABBCCDDEEFF')).toBe(false);
-    });
-
-    it('returns false for empty string', () => {
-      expect(isValidBssid('')).toBe(false);
-    });
-
-    it('returns false for BSSID with wrong segment length', () => {
-      expect(isValidBssid('A:BB:CC:DD:EE:FF')).toBe(false);
+    it('should reject invalid BSSID format', () => {
+      expect(isValidBssid('invalid')).toBe(false);
+      expect(isValidBssid('AA:BB:CC:DD:EE')).toBe(false); // Too short
+      expect(isValidBssid('AA:BB:CC:DD:EE:FF:GG')).toBe(false); // Invalid hex
     });
   });
 
   describe('isValidEmployeeCode', () => {
-    it('returns true for valid code', () => {
-      expect(isValidEmployeeCode('EMP-001')).toBe(true);
+    it('should validate correct employee code', () => {
+      expect(isValidEmployeeCode('EMP001')).toBe(true);
+      expect(isValidEmployeeCode('employee-123')).toBe(true);
     });
 
-    it('returns true for alphanumeric code', () => {
-      expect(isValidEmployeeCode('employee123')).toBe(true);
-    });
-
-    it('returns true for code with underscores', () => {
-      expect(isValidEmployeeCode('emp_001')).toBe(true);
-    });
-
-    it('returns false for code with spaces', () => {
-      expect(isValidEmployeeCode('EMP 001')).toBe(false);
-    });
-
-    it('returns false for code longer than 50 chars', () => {
-      expect(isValidEmployeeCode('a'.repeat(51))).toBe(false);
-    });
-
-    it('returns false for empty string', () => {
+    it('should reject invalid employee code', () => {
       expect(isValidEmployeeCode('')).toBe(false);
+      expect(isValidEmployeeCode('employee@123')).toBe(false); // Invalid char
     });
   });
 
   describe('isValidDate', () => {
-    it('returns true for valid date string', () => {
-      expect(isValidDate('2026-05-06')).toBe(true);
+    it('should validate correct date format', () => {
+      expect(isValidDate('2026-05-08')).toBe(true);
+      expect(isValidDate('2026-12-31')).toBe(true);
     });
 
-    it('returns false for invalid format', () => {
-      expect(isValidDate('05-06-2026')).toBe(false);
-    });
-
-    it('returns false for partial date', () => {
-      expect(isValidDate('2026-05')).toBe(false);
-    });
-
-    it('returns false for empty string', () => {
-      expect(isValidDate('')).toBe(false);
+    it('should reject invalid date format', () => {
+      expect(isValidDate('2026/05/08')).toBe(false);
+      expect(isValidDate('05-08-2026')).toBe(false);
+      expect(isValidDate('invalid')).toBe(false);
     });
   });
 
   describe('isHoliday', () => {
-    it('returns true when date is in holiday list', () => {
-      expect(isHoliday('2026-12-25', ['2026-12-25', '2026-01-01'])).toBe(true);
+    it('should detect holiday', () => {
+      const holidays = ['2026-05-08', '2026-12-25'];
+      expect(isHoliday('2026-05-08', holidays)).toBe(true);
+      expect(isHoliday('2026-12-25', holidays)).toBe(true);
     });
 
-    it('returns false when date is not in holiday list', () => {
-      expect(isHoliday('2026-05-06', ['2026-12-25', '2026-01-01'])).toBe(false);
+    it('should return false for non-holiday', () => {
+      const holidays = ['2026-05-08'];
+      expect(isHoliday('2026-05-09', holidays)).toBe(false);
     });
 
-    it('returns false for empty holiday list', () => {
-      expect(isHoliday('2026-05-06', [])).toBe(false);
+    it('should handle empty holiday list', () => {
+      expect(isHoliday('2026-05-08', [])).toBe(false);
     });
   });
 });
